@@ -7,7 +7,7 @@
 *.rbxlx.lock
 *.rbxl.lock
 
-# Rojo files
+# Tether files
 sourcemap.json
 
 # Luau-lsp

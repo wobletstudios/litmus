@@ -4,7 +4,7 @@ local process = require "@lune/process"
 local stdio = require "@lune/stdio"
 
 local cli = require "@link/Cli"
-local rojo = require "@link/Rojo"
+local tether = require "@link/Tether"
 
 local CACHE_DIR: string = "luau-cache"
 local DEFS_FILE: string = `{CACHE_DIR}/globalTypes.d.luau`
@@ -305,7 +305,7 @@ cli.main(function(args: cli.ParsedArgs): ()
     local failedCode: number? = nil
 
     for _, pass in PASSES do
-        rojo.sourcemap(pass.sourcemap, pass.project)
+        tether.sourcemap(pass.sourcemap, pass.project)
 
         local result = cli.run("luau-lsp", analyzerArgs(pass), { check = false })
         table.insert(output, result.stdout)
