@@ -132,14 +132,14 @@ end
 local function scriptAt(place: Place, file: string): any
     local found: any = place.scripts[file]
     if not found then
-        error(`[Adapter]: the Rojo project doesn't hold {file}`, 0)
+        error(`[Adapter]: the project doesn't hold {file}`, 0)
     end
 
     return found
 end
 
 local function adapter(options: lune.Options): litmus.Adapter
-    local place: Place = placeFrom(serde.decode("json", cli.run("rojo", { "sourcemap" }).stdout))
+    local place: Place = placeFrom(serde.decode("json", cli.run("tether", { "sourcemap" }).stdout))
 
     local host: any = hostOf(place, scriptAt(place, `{options.lib}/init.luau`))
     local session: loader.Class = loader.new(host)

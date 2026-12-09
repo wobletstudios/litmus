@@ -78,16 +78,6 @@ function cli.run(command: string, args: { string }, options: RunOptions?): RunRe
     return execResult
 end
 
-function cli.open(path: string): ()
-    if process.os == "windows" then
-        cli.run("explorer", { path }, { check = false })
-    elseif process.os == "macos" then
-        cli.run("open", { path })
-    else
-        cli.run("xdg-open", { path })
-    end
-end
-
 function cli.main(command: (args: ParsedArgs) -> ()): ()
     local parsed: ParsedArgs = parseArgs(process.args)
     local ok: boolean, result: unknown = pcall(command, parsed)

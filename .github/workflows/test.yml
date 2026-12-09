@@ -91,7 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Rojo builds both the plugin the CLI carries and the place the specs run in
+      # Tether builds both the plugin the CLI carries and the place the specs run in
       - name: Install the tools
         uses: CompeyDev/setup-rokit@v0.2.1
 

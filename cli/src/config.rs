@@ -1,9 +1,10 @@
 use crate::cloud::Target;
+use crate::project::Project;
 use crate::standalone::Standalone;
 use serde::Deserialize;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 const FILE: &str = "litmus.toml";
 
@@ -12,13 +13,8 @@ const FILE: &str = "litmus.toml";
 pub struct Config {
     cloud: Option<Target>,
     standalone: Option<Standalone>,
-    rojo: Option<Rojo>,
-}
-
-#[derive(Deserialize, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-struct Rojo {
-    project: PathBuf,
+    #[serde(default)]
+    project: Project,
 }
 
 impl Config {
@@ -39,20 +35,16 @@ impl Config {
                 .map_err(|problem| format!("{FILE} has a [standalone] table that doesn't add up: {problem}"))?;
         }
 
-        if let Some(rojo) = &config.rojo
-            && rojo.project.components().count() != 1
-        {
-            return Err(format!(
-                "{FILE} gives \"{}\" as the Rojo project, which has to be a file in the project's own folder",
-                rojo.project.display()
-            ));
-        }
+        config
+            .project
+            .check()
+            .map_err(|problem| format!("{FILE} has a [project] table that doesn't add up: {problem}"))?;
 
         Ok(config)
     }
 
-    pub fn rojo_project(&self) -> Option<PathBuf> {
-        self.rojo.as_ref().map(|rojo| rojo.project.clone())
+    pub fn project(&self) -> &Project {
+        &self.project
     }
 
     pub fn cloud(self) -> Result<Target, String> {
@@ -127,20 +119,37 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_rojo_project_a_place_is_built_from() {
-        let config = Config::parse("[rojo]\nproject = \"place.project.json\"\n").unwrap();
+    fn reads_the_commands_that_describe_and_build_the_place() {
+        let config = Config::parse(
+            "[project]\nsourcemap = [\"rojo\", \"sourcemap\", \"place.project.json\"]\n\
+             build = [\"rojo\", \"build\", \"place.project.json\", \"--output\"]\n",
+        )
+        .unwrap();
 
-        assert_eq!(config.rojo_project(), Some(PathBuf::from("place.project.json")));
-        assert_eq!(Config::default().rojo_project(), None);
+        assert_eq!(config.project().sourcemap, ["rojo", "sourcemap", "place.project.json"]);
+        assert_eq!(config.project().build, ["rojo", "build", "place.project.json", "--output"]);
     }
 
     #[test]
-    fn refuses_a_rojo_project_it_could_not_place_files_from() {
-        assert!(Config::parse("[rojo]\n").is_err());
-        assert!(Config::parse("[rojo]\nproject = \"place.project.json\"\nbuild = true\n").is_err());
+    fn describes_and_builds_the_place_with_tether_unless_told_otherwise() {
+        let only_sourcemap = Config::parse("[project]\nsourcemap = [\"argon\", \"sourcemap\"]\n").unwrap();
 
-        let problem = Config::parse("[rojo]\nproject = \"projects/place.project.json\"\n").unwrap_err();
-        assert!(problem.contains("projects/place.project.json"), "{problem}");
+        assert_eq!(Config::default().project().sourcemap, ["tether", "sourcemap"]);
+        assert_eq!(Config::parse("").unwrap().project().build, ["tether", "build", "--output"]);
+        assert_eq!(only_sourcemap.project().sourcemap, ["argon", "sourcemap"]);
+        assert_eq!(only_sourcemap.project().build, ["tether", "build", "--output"]);
+    }
+
+    #[test]
+    fn refuses_a_project_command_it_could_not_run() {
+        assert!(Config::parse("[project]\nsourcemap = []\n").is_err());
+        assert!(Config::parse("[project]\nbuild = [\"\"]\n").is_err());
+        assert!(Config::parse("[project]\nsourcemap = \"tether sourcemap\"\n").is_err());
+        assert!(Config::parse("[project]\nproject = \"place.project.json\"\n").is_err());
+        assert!(Config::parse("[rojo]\nproject = \"place.project.json\"\n").is_err());
+
+        let problem = Config::parse("[project]\nbuild = []\n").unwrap_err();
+        assert!(problem.contains("`build`"), "{problem}");
     }
 
     #[test]

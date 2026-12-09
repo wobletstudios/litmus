@@ -1,4 +1,4 @@
-use crate::rojo;
+use crate::project::Project;
 use crate::selection::Selection;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -36,19 +36,19 @@ pub struct Manifest {
 }
 
 impl Manifest {
-    pub fn read(project_dir: &Path, rojo_project: Option<&Path>) -> Result<Manifest, String> {
-        let sourcemap = rojo::run(project_dir, "sourcemap", rojo_project, &[])?;
+    pub fn read(project_dir: &Path, project: &Project) -> Result<Manifest, String> {
+        let sourcemap = project.sourcemap(project_dir)?;
 
         Manifest::from_sourcemap(&sourcemap, project_dir)
     }
 
     fn from_sourcemap(sourcemap: &[u8], project_dir: &Path) -> Result<Manifest, String> {
         let root: Node = serde_json::from_slice(sourcemap)
-            .map_err(|error| format!("couldn't read rojo's sourcemap: {error}"))?;
+            .map_err(|error| format!("couldn't read the project's sourcemap: {error}"))?;
 
         if root.class_name != "DataModel" {
             return Err(format!(
-                "the Rojo project must describe a whole place, but its root is a {}",
+                "the project must describe a whole place, but its root is a {}",
                 root.class_name
             ));
         }
