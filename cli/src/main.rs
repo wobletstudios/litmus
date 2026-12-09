@@ -5,9 +5,9 @@ mod manifest;
 mod piece;
 mod plugin;
 mod progress;
+mod project;
 mod render;
 mod results;
-mod rojo;
 mod selection;
 mod server;
 mod show;
@@ -51,10 +51,11 @@ Options for test:
   --<flag>            A flag of the project's own for its adapter, with --standalone
 
 litmus.toml:
-  [rojo]              The Rojo project a plugin or cloud run reads the place from, as `project`, when it isn't
-                      the default one
+  [project]           For a project that isn't kept with tether: the command that prints its Rojo-format
+                      sourcemap, as `sourcemap`; and the command that builds its place into the file named
+                      after it, as `build`
   [cloud]             The experience and its place, as `universe` and `place`; and as `build`, a .rbxl to use as
-                      the new version, when Rojo alone doesn't build the whole place
+                      the new version, when the project's `build` alone doesn't build the whole place
   [standalone]        The command that runs a Luau file, as `run`; the folder of litmus's lib, as `lib`; where to
                       look for .spec files, as `specs`; and for a project with an adapter of its own, that file
                       as `adapter` and the flags it takes as `flags`
@@ -256,17 +257,17 @@ fn run_in_cloud(project_dir: &Path, selection: &Selection) -> Result<Ran, String
     let config = Config::read(project_dir)?;
     let manifest = manifest_of(project_dir, &config, selection)?;
 
-    let rojo_project = config.rojo_project();
+    let project = config.project().clone();
     let target = config.cloud()?;
 
     Ok(Ran {
-        results: cloud::run(project_dir, &manifest, &target, rojo_project.as_deref())?,
+        results: cloud::run(project_dir, &manifest, &target, &project)?,
         sources: Sources::of(&manifest),
     })
 }
 
 fn manifest_of(project_dir: &Path, config: &Config, selection: &Selection) -> Result<Manifest, String> {
-    let mut manifest = Manifest::read(project_dir, config.rojo_project().as_deref())?;
+    let mut manifest = Manifest::read(project_dir, config.project())?;
     if manifest.specs().is_empty() {
         return Err("the project has no .spec files".to_owned());
     }

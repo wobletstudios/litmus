@@ -29,7 +29,7 @@ fn unclaimed(mismatches: &[Mismatch]) -> String {
         return "no open place holds this project; open it in Studio and switch the Litmus plugin on".to_owned();
     }
 
-    let mut lines = vec!["no open place matches the code on disk; is rojo serving?".to_owned()];
+    let mut lines = vec!["no open place matches the code on disk; is the project being served?".to_owned()];
 
     for mismatch in mismatches {
         lines.push(format!(

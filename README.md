@@ -16,7 +16,7 @@ A test runner for Luau and Roblox projects. It comes in three parts:
 | `--cloud` | Roblox's cloud, in the place `litmus.toml` names | A `[cloud]` table and an Open Cloud API key |
 | `--standalone` | A runtime on this machine, such as Lune | A `[standalone]` table |
 
-A plugin or cloud run reads the place from the project's Rojo project, which has to describe a whole place.
+A plugin or cloud run reads the place from the project's sourcemap, which has to describe a whole place. [tether](https://github.com/wobletstudios/tether) writes it unless `litmus.toml` names another tool.
 
 ## Installing
 
@@ -26,7 +26,7 @@ litmus installs with [Rokit](https://github.com/rojo-rbx/rokit):
 rokit add wobletstudios/litmus
 ```
 
-The lib is the `lib` folder of this repository. A common way to carry it is as a git submodule, with Rojo placing it in the project:
+The lib is the `lib` folder of this repository. A common way to carry it is as a git submodule, with the project file placing it in the place:
 
 ```sh
 git submodule add https://github.com/wobletstudios/litmus
@@ -78,7 +78,7 @@ after("leaves nothing behind", function(): ()
 end)
 ```
 
-This spec requires the lib by its path on disk, which suits a standalone run. A spec that runs in a place requires it from where Rojo puts it, as in `require("@game/ReplicatedStorage/Litmus")`.
+This spec requires the lib by its path on disk, which suits a standalone run. A spec that runs in a place requires it from where the project file puts it, as in `require("@game/ReplicatedStorage/Litmus")`.
 
 - `test(name, run)` registers a test. A test may yield.
 - `group(name, body)` names the tests registered inside it. Groups nest.
@@ -111,8 +111,9 @@ litmus test --cloud
 `litmus.toml` sits in the project's folder. Every table is optional; a project that only runs through the plugin needs no file at all.
 
 ```toml
-[rojo]
-project = "test.project.json"
+[project]
+sourcemap = ["rojo", "sourcemap", "test.project.json"]
+build = ["rojo", "build", "test.project.json", "--output"]
 
 [cloud]
 universe = 1234567890
@@ -128,8 +129,11 @@ flags = ["coverage"]
 specs_at_once = 1
 ```
 
-- **`[rojo]`**: `project` is the Rojo project a plugin or cloud run reads the place from, when it isn't the default one.
-- **`[cloud]`**: `universe` and `place` name the experience and its place. Each run saves the project as a new, unpublished version of that place. `build` is a `.rbxl` to use as that version, for when Rojo alone doesn't build the whole place.
+- **`[project]`**: the commands a plugin or cloud run reads the place with, for a project that isn't kept with tether. Both run in the project's folder.
+  - `sourcemap` prints the place as a Rojo-format sourcemap, with file paths relative to the project's folder. It defaults to `["tether", "sourcemap"]`; `["rojo", "sourcemap"]` and `["argon", "sourcemap"]` print the same format.
+  - `build` builds the place for a cloud run into the `.rbxl` file litmus names after it. It defaults to `["tether", "build", "--output"]`, and `[cloud]`'s `build` takes its place.
+  - A plugin run matches the open place's scripts to the files by their source. tether writes a require through a `.luaurc` alias as a `@game` path in Studio, so a script that requires that way never matches.
+- **`[cloud]`**: `universe` and `place` name the experience and its place. Each run saves the project as a new, unpublished version of that place. `build` is a `.rbxl` to use as that version, for when `[project]`'s `build` alone doesn't build the whole place.
 - **`[standalone]`**: `run` is the command that runs a Luau file, `lib` is the folder of litmus's lib, and `specs` is where to look for `.spec` files. `adapter` and `flags` are for a project with an adapter of its own. `specs_at_once` is how many specs may run at the same time: the next spec waits to load until one finishes. Leave it out to load every spec straight away, as before; a low limit keeps specs that hold a lot in memory from all holding it at once. With a limit, a run takes about as long as its specs one after another rather than its slowest spec, and a standalone run still stops after 5 minutes. The key needs a lib from litmus 0.4.2 or later; an older lib ignores it and loads every spec at once.
 
 A cloud run also needs an Open Cloud API key in `LITMUS_API_KEY`, read from the environment or else from the project's `.env`. Keep `.env` out of version control.
@@ -205,7 +209,7 @@ The tools are pinned in `rokit.toml`, and the CLI needs a Rust toolchain.
 
 ```sh
 rokit install
-lune run dev --open   # build the place, open it in Studio, and serve it with Rojo
+lune run dev --open   # build the place, open it in Studio, and serve it with tether
 ```
 
 ### Checks

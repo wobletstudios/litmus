@@ -1,8 +1,7 @@
-use crate::rojo;
+use crate::project::Project;
 use rbx_dom_weak::InstanceBuilder;
 use rbx_dom_weak::types::Variant;
 use std::env;
-use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 use std::process;
@@ -10,12 +9,12 @@ use std::process;
 const SCRIPT_SERVICE: &str = "ServerScriptService";
 const LOADSTRING_SWITCH: &str = "LoadStringEnabled";
 
-pub fn build(project_dir: &Path, rojo_project: Option<&Path>) -> Result<Vec<u8>, String> {
+pub fn build(project_dir: &Path, project: &Project) -> Result<Vec<u8>, String> {
     let file = env::temp_dir().join(format!("litmus-{}.rbxl", process::id()));
 
-    rojo::run(project_dir, "build", rojo_project, &[OsStr::new("--output"), file.as_os_str()])?;
+    project.build(project_dir, &file)?;
 
-    let built = fs::read(&file).map_err(|error| format!("couldn't read the place rojo built: {error}"));
+    let built = fs::read(&file).map_err(|error| format!("couldn't read the place the project built: {error}"));
     let _ = fs::remove_file(&file);
 
     allow_loadstring(&built?)

@@ -3,6 +3,7 @@ mod place;
 
 use crate::luau;
 use crate::manifest::Manifest;
+use crate::project::Project;
 use client::{Client, TaskState};
 use serde::Deserialize;
 use serde_json::Value;
@@ -29,12 +30,12 @@ pub struct Target {
     pub build: Option<PathBuf>,
 }
 
-pub fn run(project_dir: &Path, manifest: &Manifest, target: &Target, rojo_project: Option<&Path>) -> Result<Value, String> {
+pub fn run(project_dir: &Path, manifest: &Manifest, target: &Target, project: &Project) -> Result<Value, String> {
     let client = Client::new(key(project_dir)?);
 
     let file = match &target.build {
         Some(build) => place::read(&project_dir.join(build))?,
-        None => place::build(project_dir, rojo_project)?,
+        None => place::build(project_dir, project)?,
     };
 
     let version = client.upload(target, &file)?;
